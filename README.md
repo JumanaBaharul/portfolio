@@ -1,5 +1,7 @@
 # Jumana Baharul · AI Engineer
 
+[![Live Portfolio](https://img.shields.io/badge/Live_Portfolio-Open_site-08645F?style=for-the-badge&logo=netlify&logoColor=white)](https://jumanabaharul.netlify.app)
+
 A React and Vite portfolio with a deep-sea theme. The menu offers a simplified recruiter view, reduced motion, optional depth indicator and sound controls.
 
 ## Local development
