@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { records } from "../data/portfolio";
 import { play } from "../lib/sfx";
 import { Pixel } from "./sprites";
 import { POD, POD_USED, COIN_SPIN } from "../data/sprites";
 import { Reveal } from "./ui";
 
 // ─────────────────────────────────────────────────────────────
-// Blocks — the six capability finds, staged as treasure pods.
+// Blocks — the capability finds, staged as treasure pods.
 // Bump one and a doubloon pops out, the pod opens empty, and
 // the log entry appears. The title sits underneath so nobody
 // has to guess what they're opening.
 // ─────────────────────────────────────────────────────────────
 
-function Block({ item, i, opened, onOpen }) {
+function Block({ item, i, opened, onOpen, total }) {
   const [bump, setBump] = useState(false);
   const isOpen = opened.includes(item.id);
 
@@ -21,7 +20,7 @@ function Block({ item, i, opened, onOpen }) {
     setTimeout(() => setBump(false), 480);
 
     // opening the last record earns the course-clear jingle
-    const finishesLevel = !isOpen && opened.length + 1 === records.length;
+    const finishesLevel = !isOpen && opened.length + 1 === total;
     play("block");
     setTimeout(() => play(finishesLevel ? "clear" : "coin"), 90);
 
@@ -61,11 +60,11 @@ function Block({ item, i, opened, onOpen }) {
   );
 }
 
-export default function Blocks({ opened, onOpen }) {
+export default function Blocks({ records = [], opened, onOpen }) {
   return (
     <div className="blocks-grid">
       {records.map((r, i) => (
-        <Block key={r.id} item={r} i={i} opened={opened} onOpen={onOpen} />
+        <Block key={r.id} item={r} i={i} opened={opened} onOpen={onOpen} total={records.length} />
       ))}
     </div>
   );

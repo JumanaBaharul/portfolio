@@ -77,7 +77,7 @@ export default function RecordPanel({ item, onClose }) {
               View the source
             </a>
           ) : (
-            <span className="panel-note">Running in production — source is private.</span>
+            <span className="panel-note">{item.privateNote ?? "Private source code."}</span>
           )}
           <button className="btn btn-plain" onClick={close}>Back to the level</button>
           </div>

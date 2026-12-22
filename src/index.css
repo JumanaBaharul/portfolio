@@ -5,6 +5,62 @@
    sprites are drawn in code — no game art is borrowed.
    ═══════════════════════════════════════════════════════════ */
 
+.surface-links {display:flex; gap:18px; flex-wrap:wrap; margin-top:20px;}
+.surface-links a {color:#12684a; font:600 14px var(--body); text-decoration:underline; text-underline-offset:4px}
+.surface-links a:hover {color:#0e2a35}
+.sub-station {align-self:center; width:100%; max-width:590px; margin:auto; padding-bottom:24px}
+.sub-station > svg {display:block;width:100%;overflow:visible}
+.sub-hull {animation: submarine 4s steps(8) infinite alternate}
+@keyframes submarine {from {transform:translateY(-3px)} to {transform:translateY(3px)}}
+.world .world-inner {align-items:center}
+@media(max-width:520px) {
+  .world .player-name {font-size:clamp(24px,8vw,34px)}
+  .world .player-role {margin-top:12px}
+  .world .role-focus {display:none}
+  .world .player-ctas {margin-top:16px;gap:8px}
+  .world .player-ctas .btn {width:auto;flex:1;padding:12px 6px;font-size:9px;min-width:114px;white-space:nowrap}
+  .world .player-ctas .btn-start {flex:1.25;min-width:148px}
+  .world .player-ctas .blink-dot {display:none}
+  .world .player-sub {font-size:14px;line-height:1.5}
+  .world .player-label {font-size:8px}
+  .app .nav {gap:6px;padding-inline:10px}
+  .nav .nb-text b {line-height:1.35}
+  .surface-links {gap:12px}
+}
+
+.claim-example {padding:14px; border-left:4px solid #087261; background:#e5f8f5; color:#0e2a35}
+.claim-example select {display:block; width:100%; padding:8px; margin-top:6px; font:inherit; color:inherit; background:white}
+.nav button[aria-current] {box-shadow:0 4px 0 #087261; border-color:currentColor}
+button:focus-visible, a:focus-visible, summary:focus-visible {outline:3px solid #ce5100; outline-offset:3px}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 22px;
+  margin: 24px 0 56px;
+  align-items: start;
+}
+.project-log {
+  --stripe: #54e1ce;
+  background: var(--paper-2);
+  color: var(--ink);
+  padding: 26px 22px 20px;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 8px var(--stripe), var(--drop-2);
+  line-height: 1.55;
+}
+.project-log:nth-child(2) { --stripe: var(--sky); }
+.project-log:nth-child(3) { --stripe: var(--coin); }
+.project-log svg { float: right; margin-top: 4px; }
+.project-log h3, .log-heading { font: 32px/1.15 var(--arcade); }
+.project-log small { font-weight: 700; color: var(--ink-2); }
+.project-log p { margin: 14px 0; }
+.project-log details { border-top: 2px dashed var(--line); }
+.project-log summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+.project-log details:not([open]) summary { padding-bottom: 0; }
+.project-log summary:hover { text-decoration: underline; }
+.log-heading { margin-bottom: 10px; }
+
 :root {
   --paper: #f4fbfd;
   --paper-2: #fdfeff;

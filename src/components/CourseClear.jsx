@@ -48,7 +48,6 @@ export default function CourseClear() {
             <a href={profile.github} target="_blank" rel="noreferrer"><Github size={15} /> GitHub</a>
             <a href={profile.linkedin} target="_blank" rel="noreferrer"><Linkedin size={15} /> LinkedIn</a>
             <a href={profile.leetcode} target="_blank" rel="noreferrer">◇ LeetCode</a>
-            <a href={`tel:${profile.phone.replace(/[^\d]/g, "")}`}>☎ {profile.phone}</a>
           </div>
         </div>
 

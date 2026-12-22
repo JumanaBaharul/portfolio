@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Pixel } from "./sprites";
 import { ANGLER, JELLYGLOW, FISH, JELLY } from "../data/sprites";
 import { subscribeDepth, getDepthState } from "../lib/zone";
@@ -39,22 +39,12 @@ function Bubbles({ blinkRef }) {
 }
 
 export default function DeepLife() {
-  const [spawned, setSpawned] = useState(false);
+  const spawned = useSyncExternalStore(subscribeDepth, () => getDepthState().hasDescended);
   const jellyRefs = useRef([]);
   const shoalRef = useRef(null);
   const anglerRef = useRef(null);
   const anglerInnerRef = useRef(null);
   const blinkRef = useRef(null);
-
-  // fauna only mounts after the first departure from the surface —
-  // nothing swims in the sunlit zone of a fresh load
-  useEffect(() => {
-    const off = subscribeDepth((s) => {
-      if (!spawned && s.zoneId !== "epi") setSpawned(true);
-    });
-    if (getDepthState().zoneId !== "epi") setSpawned(true);
-    return off;
-  }, [spawned]);
 
   useEffect(() => {
     let raf;

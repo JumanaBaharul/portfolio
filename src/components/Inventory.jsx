@@ -31,11 +31,7 @@ export default function Inventory() {
         ))}
       </div>
 
-      <div className="bonus">
-        <div className="bonus-head">
-          <span className="bonus-label">SIDE QUESTS</span>
-          <span className="bonus-note">Earlier work — kept short on purpose</span>
-        </div>
+      <details className="bonus" id="archive"><summary>Other work</summary>
         <div className="bonus-list">
           {bonus.map((b, i) => (
             <Reveal key={b.name} delay={(i % 4) * 30}>
@@ -48,7 +44,7 @@ export default function Inventory() {
             </Reveal>
           ))}
         </div>
-      </div>
+      </details>
     </>
   );
 }

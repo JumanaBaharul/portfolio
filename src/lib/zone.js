@@ -11,7 +11,7 @@
 
 const listeners = new Set();
 
-let state = { p: 0, zoneId: "epi", depth: 0, dark: 0 };
+let state = { p: 0, zoneId: "epi", depth: 0, dark: 0, hasDescended: false };
 
 export function getDepthState() {
   return state;
@@ -76,10 +76,13 @@ export function updateDepth() {
     if (p < z.until) { zone = z; break; }
   }
 
-  state = { p, zoneId: zone.id, depth: depthAt(p), dark: darkAt(p) };
+  state = {
+    p, zoneId: zone.id, depth: depthAt(p), dark: darkAt(p),
+    hasDescended: state.hasDescended || zone.id !== "epi",
+  };
   emit();
 
-  if (zone.id !== lastZoneId) {
+  if (zone.id !== lastZoneId || (themeEl?.dataset.zone ?? "epi") !== zone.id) {
     const first = lastZoneId === null;
     lastZoneId = zone.id;
     if (themeEl) {

@@ -12,19 +12,12 @@ import { subscribeDepth, getDepthState } from "../lib/zone";
 
 export default function Hud({ tokens, total }) {
   const [elapsed, setElapsed] = useState(0);
-  const [depth, setDepth] = useState(() => getDepthState().depth);
+  const depth = useSyncExternalStore(subscribeDepth, () => getDepthState().depth);
   const sound = useSyncExternalStore(subscribe, isEnabled, () => false);
 
   useEffect(() => {
     const id = setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => clearInterval(id);
-  }, []);
-
-  // depth comes from the shared zone store — same number the
-  // backdrop, fauna and banner read, so the HUD never disagrees
-  useEffect(() => {
-    setDepth(getDepthState().depth);
-    return subscribeDepth((s) => setDepth(s.depth));
   }, []);
 
   const score = tokens * 200 + (tokens === total && total > 0 ? 1000 : 0);
@@ -33,7 +26,7 @@ export default function Hud({ tokens, total }) {
   const ss = String(elapsed % 60).padStart(2, "0");
 
   return (
-    <div className="hud" aria-live="polite">
+    <div className="hud">
       <div className="hud-row">
         <span className="hud-item">
           <span className="hud-key">DOUBLOONS</span>

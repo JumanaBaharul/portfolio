@@ -1,10 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useSyncExternalStore, useEffect, useState } from "react";
 import Lenis from "lenis";
 import World from "./components/World";
 import Walker from "./components/Walker";
-import Hud from "./components/Hud";
-import Blocks from "./components/Blocks";
-import RecordPanel from "./components/RecordPanel";
 import Levels from "./components/Levels";
 import Inventory from "./components/Inventory";
 import CourseClear from "./components/CourseClear";
@@ -12,24 +9,63 @@ import CommandPalette from "./components/CommandPalette";
 import DepthBackdrop from "./components/DepthBackdrop";
 import DeepLife from "./components/DeepLife";
 import ZoneBanner from "./components/ZoneBanner";
-import { Reveal, SectionHead, BarChart } from "./components/ui";
-import { profile, method, stats, records, footer } from "./data/portfolio";
+import { SectionHead } from "./components/ui";
+import { profile, footer } from "./data/portfolio";
+import { Projects, Studies } from "./components/Work";
+import "./work.css";
 import { goTo } from "./lib/scroll";
-import { updateDepth, subscribeDepth } from "./lib/zone";
-import { startDrone, setDroneDepth, isEnabled } from "./lib/sfx";
+import { updateDepth, subscribeDepth, getDepthState } from "./lib/zone";
+import { startDrone, setDroneDepth, isEnabled, subscribe, toggle } from "./lib/sfx";
+
+function DepthMeter() {
+  const depth = useSyncExternalStore(subscribeDepth, () => getDepthState().depth);
+  return <div className="meter" aria-hidden="true">Depth {depth} m</div>;
+}
 
 const NAV = [
-  { id: "practice", label: "1-1 Finds" },
-  { id: "method", label: "1-2 Dive plan" },
-  { id: "courses", label: "1-3 Sites" },
-  { id: "inventory", label: "1-4 Gear" },
+  { id: "practice", label: "Projects" },
+  { id: "method", label: "Case studies" },
+  { id: "courses", label: "Experience" },
+  { id: "inventory", label: "Skills" },
 ];
 
-function Nav({ onSearch }) {
-  const [scrolled, setScrolled] = useState(false);
+const MENU = [
+  { id: "top", label: "Introduction" },
+  NAV[0], NAV[1],
+  { id: "collaborations", label: "Collaborations" },
+  NAV[2],
+  { id: "education", label: "Education" },
+  NAV[3],
+  { id: "archive", label: "Other work" },
+  { id: "clear", label: "Contact" },
+];
+
+function Nav({ onSearch, quiet, setQuiet, reduced, setReduced, hud, setHud }) {
+  const sound = useSyncExternalStore(subscribe, isEnabled);
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 30);
+    if (!menu) return;
+    const close = e => {
+      if (e.key === "Escape" || (e.type === "pointerdown" && !e.target.closest(".preferences, .nav-search"))) setMenu(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [menu]);
+  const [scrolled, setScrolled] = useState(false);
+  const [active, setActive] = useState("");
+
+  useEffect(() => {
+    const sections = [...NAV.map(link => link.id), "clear"].map(id => document.getElementById(id));
+    const onScroll = () => {
+      setScrolled(window.scrollY > 30);
+      setActive(sections.findLast(section => section.getBoundingClientRect().top <= 180)?.id ?? "");
+    };
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -46,25 +82,43 @@ function Nav({ onSearch }) {
 
       <div className="nav-links">
         {NAV.map((l) => (
-          <button key={l.id} onClick={() => goTo(l.id)}>{l.label}</button>
+          <button key={l.id} aria-current={active === l.id ? "location" : undefined} onClick={() => goTo(l.id)}>{l.label}</button>
         ))}
       </div>
 
       <div className="nav-right">
-        <button className="nav-search" onClick={onSearch} aria-label="Open warp menu">⌘K</button>
-        <button className="nav-cta" onClick={() => goTo("clear")}>Habitat</button>
+        <button className="nav-search" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
+        <button className="nav-cta" aria-current={active === "clear" ? "location" : undefined} onClick={() => goTo("clear")}>Contact</button>
       </div>
+      {menu && <div className="preferences" data-lenis-prevent="">
+        {MENU.map(l => <button key={l.id} onClick={() => {setMenu(false); goTo(l.id)}}>{l.label}</button>)}
+        <button onClick={() => {setMenu(false);onSearch()}}>Search (Ctrl+K)</button>
+        <button aria-pressed={quiet} onClick={() => {
+          const url = new URL(location.href);
+          if (quiet) url.searchParams.delete("reader");
+          else url.searchParams.set("reader", "1");
+          history.replaceState(null, "", url);
+          setQuiet(!quiet);
+        }}>Recruiter mode {quiet ? "on" : "off"}</button>
+        <button disabled={quiet} aria-pressed={quiet || reduced} onClick={() => setReduced(!reduced)}>Reduce motion {quiet || reduced ? "on" : "off"}</button>
+        <button disabled={quiet} aria-pressed={!quiet && hud} onClick={() => setHud(!hud)}>Depth HUD {!quiet && hud ? "on" : "off"}</button>
+        <button disabled={quiet} aria-pressed={sound} onClick={toggle}>Sound {sound ? "on" : "off"}</button>
+      </div>}
     </nav>
   );
 }
 
 export default function App() {
-  const [record, setRecord] = useState(null);
+  const [quiet, setQuiet] = useState(() => new URLSearchParams(location.search).has("reader"));
+  const [reduced, setReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [hud, setHud] = useState(false);
+  const still = quiet || reduced;
   const [search, setSearch] = useState(false);
-  const [opened, setOpened] = useState([]);
+
 
   // smooth scroll
   useEffect(() => {
+    if (still) return;
     const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
     window.__lenis = lenis;
     let raf;
@@ -78,10 +132,11 @@ export default function App() {
       lenis.destroy();
       window.__lenis = null;
     };
-  }, []);
+  }, [still]);
 
   // the depth engine: one scroll handler feeds the whole ocean
   useEffect(() => {
+    if (quiet) { document.documentElement.removeAttribute("data-zone"); return; }
     updateDepth();
     const onScroll = () => updateDepth();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -92,12 +147,13 @@ export default function App() {
       window.removeEventListener("resize", onScroll);
       off();
     };
-  }, []);
+  }, [quiet]);
 
   // returning visitors with sound remembered get their drone too —
   // AudioContext needs a gesture, so arm it on the first interaction
   useEffect(() => {
-    if (!isEnabled()) return undefined;
+    if (quiet && isEnabled()) toggle();
+    if (quiet || !isEnabled()) return undefined;
     const arm = () => startDrone();
     window.addEventListener("pointerdown", arm, { once: true });
     window.addEventListener("keydown", arm, { once: true });
@@ -105,7 +161,7 @@ export default function App() {
       window.removeEventListener("pointerdown", arm);
       window.removeEventListener("keydown", arm);
     };
-  }, []);
+  }, [quiet]);
 
   // ⌘K / Ctrl-K
   useEffect(() => {
@@ -119,93 +175,44 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // every opened checkpoint = one token banked
-  const openRecord = useCallback((item) => {
-    setRecord(item);
-    setOpened((o) => (o.includes(item.id) ? o : [...o, item.id]));
-  }, []);
-
   return (
-    <div className="app">
-      <DepthBackdrop />
-      <Nav onSearch={() => setSearch(true)} />
-      <Walker />
-      <Hud tokens={opened.length} total={records.length} />
-
-      <World onStart={(id) => goTo(id || "practice")} />
-      <DeepLife />
-      <ZoneBanner />
+    <div className={"app" + (quiet ? " reader" : "") + (still ? " still" : "") + (hud && !quiet ? " depth-on" : "")}>
+      {!quiet && <DepthBackdrop />}
+      <Nav {...{quiet,setQuiet,reduced,setReduced,hud,setHud}} onSearch={() => setSearch(true)} />
+      {!still && <Walker />}
+      {hud && !quiet && <DepthMeter/>}
+      <World quiet={quiet} onStart={(id) => goTo(id || "practice")} />
+      {!still && <DeepLife />}
+      {!still && <ZoneBanner />}
 
       <main>
         {/* ── WORLD 1-1 ── */}
         <section id="practice" className="section">
           <SectionHead
             code="1-1"
-            title="The finds,"
-            em="six capabilities logged."
-            side={`${opened.length}/${records.length} logged`}
+            title="Selected projects"
+            em=""
           />
-          <p className="sec-lede">
-            I'd rather describe the shape of the problem than list a product name. Open a pod to read the log entry:
-            the question worth asking, the approach that answered it, and the numbers behind it.
-          </p>
-          <Blocks opened={opened} onOpen={openRecord} />
+          <Projects />
         </section>
-
-        {/* ── WORLD 1-2 ── */}
         <section id="method" className="section">
-          <SectionHead code="1-2" title="Dive plan," em="what the work optimises for." side="the part that repeats" />
-          <div className="method-grid">
-            {method.map((m, i) => (
-              <Reveal key={m.n} delay={i * 55} className="method-cell">
-                <div className="method-card">
-                  <span className="mc-n">{m.n}</span>
-                  <h3>{m.title}</h3>
-                  <p>{m.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="score-board">
-            <div className="sb-head">
-              <span className="sb-label">DIVE BOARD</span>
-              <span className="sb-note">the numbers behind the claims</span>
-            </div>
-            <div className="sb-grid">
-              {stats.map((s) => (
-                <div key={s.label} className="sb-stat">
-                  <b>{s.value}{s.suffix}</b>
-                  <span>{s.label}</span>
-                  <span className="sb-track"><i style={{ width: `${s.pct}%` }} /></span>
-                </div>
-              ))}
-            </div>
-            <BarChart
-              items={method.map((m, i) => ({ k: `PRINCIPLE ${m.n}`, v: ["Grounding", "Guardrails", "Fallbacks", "Shipping"][i], pct: [92, 88, 90, 86][i] }))}
-            />
-            <p className="sb-caption">
-              The bars above are how much of each principle is already in production code, and the four numbers
-              are the measured figures behind them.
-            </p>
-          </div>
+          <SectionHead code="1-2" title="Case studies" />
+          <Studies />
         </section>
-
-        {/* ── WORLD 1-3 ── */}
         <section id="courses" className="section">
-          <SectionHead code="1-3" title="Dive sites," em="charted in order." side="every role, and what it taught" />
+          <SectionHead code="1-3" title="Experience" em=" & education" side="Work history" />
           <Levels />
         </section>
 
         {/* ── WORLD 1-4 ── */}
         <section id="inventory" className="section">
-          <SectionHead code="1-4" title="Gear locker," em="what's strapped on." side="tools by purpose" />
+          <SectionHead code="1-4" title="Technical skills" em="" side="Tools by purpose" />
           <Inventory />
         </section>
 
         {/* ── HABITAT ── */}
         <section id="clear" className="section">
-          <SectionHead code="★" title="The habitat," em="bottom of the dive." side="say hello" />
+          <SectionHead code="★" title="Contact" em="" side="Get in touch" />
           <CourseClear />
         </section>
       </main>
@@ -220,13 +227,11 @@ export default function App() {
         </div>
       </footer>
 
-      {record && <RecordPanel item={record} onClose={() => setRecord(null)} />}
 
       {search && (
         <CommandPalette
           onClose={() => setSearch(false)}
           goTo={goTo}
-          onOpenRecord={openRecord}
         />
       )}
     </div>

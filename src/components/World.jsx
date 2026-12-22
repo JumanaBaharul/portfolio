@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Pixel } from "./sprites";
-import { POD, COIN_SPIN, CORAL } from "../data/sprites";
-import { profile, title, stats } from "../data/portfolio";
+import ProjectSub from "./ProjectSub";
+import { profile, title } from "../data/portfolio";
 import { play } from "../lib/sfx";
 
 // ─────────────────────────────────────────────────────────────
@@ -42,20 +42,13 @@ function Clouds() {
   );
 }
 
-export default function World({ onStart }) {
-  const [roleIdx, setRoleIdx] = useState(0);
+export default function World({ onStart, quiet }) {
   const [started, setStarted] = useState(false);
-  const raysRef = useRef(null);
-
-  useEffect(() => {
-    const id = setInterval(() => setRoleIdx((i) => (i + 1) % profile.roles.length), 2400);
-    return () => clearInterval(id);
-  }, []);
 
   return (
     <header className="world" id="top">
       <div className="world-sky" aria-hidden="true" />
-      <div className="godrays" ref={raysRef} aria-hidden="true">
+      <div className="godrays" aria-hidden="true">
         <span /><span /><span /><span /><span />
       </div>
       <Clouds />
@@ -72,11 +65,11 @@ export default function World({ onStart }) {
           </div>
 
           <span className="player-label">{title.label}</span>
-          <h1 className="player-name">{title.name}</h1>
+          <h1 className="player-name">{quiet ? profile.name : title.name}</h1>
 
           <div className="player-role">
-            <span className="role-chip">{profile.roles[roleIdx]}</span>
-            <span className="role-focus">{profile.focus}</span>
+            <span className="role-chip">{profile.role}</span>
+            <span className="role-focus">{profile.location}</span>
           </div>
 
           <p className="player-tagline">{title.tagline}</p>
@@ -94,31 +87,19 @@ export default function World({ onStart }) {
               <span className="blink-dot" />
               {title.pressStart}
             </button>
-            <button className="btn btn-plain" onClick={() => onStart("contact")}>
+            <button className="btn btn-plain" onClick={() => onStart("clear")}>
               {title.skip}
             </button>
           </div>
 
-          <p className="player-hint">{title.hint}</p>
+          <div className="surface-links">
+            <a href={profile.github} target="_blank" rel="noreferrer">GitHub ↗</a>
+            <a href={profile.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>
+            <a href={`mailto:${profile.email}`}>Email ↗</a>
+          </div>
         </div>
 
-        <div className="block-row" aria-hidden="true">
-          <span className="blk"><Pixel rows={CORAL} size={4} /></span>
-          <span className="blk bump"><Pixel rows={POD} size={4} /></span>
-          <span className="blk"><Pixel rows={CORAL} size={4} /></span>
-          <span className="blk float"><Pixel rows={COIN_SPIN[0]} size={4} /></span>
-          <span className="blk bump" style={{ animationDelay: "0.4s" }}><Pixel rows={POD} size={4} /></span>
-          <span className="blk"><Pixel rows={CORAL} size={4} /></span>
-        </div>
-
-        <div className="power-row">
-          {stats.map((s) => (
-            <span key={s.label} className="power">
-              <b>{s.value}{s.suffix}</b>
-              <i>{s.label}</i>
-            </span>
-          ))}
-        </div>
+        <ProjectSub />
       </div>
 
     </header>

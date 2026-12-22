@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { records } from "../data/portfolio";
+import { featured, studies } from "../data/work";
 import { play } from "../lib/sfx";
 
 // ─────────────────────────────────────────────────────────────
@@ -9,34 +9,20 @@ import { play } from "../lib/sfx";
 // ─────────────────────────────────────────────────────────────
 
 const WORLDS = [
-  { type: "world", id: "practice", code: "1-1", label: "The finds", hint: "six capabilities, as treasure pods" },
-  { type: "world", id: "method", code: "1-2", label: "Dive plan", hint: "the patterns underneath the work" },
-  { type: "world", id: "courses", code: "1-3", label: "Dive sites", hint: "every role, and what it taught" },
-  { type: "world", id: "inventory", code: "1-4", label: "Gear locker", hint: "tools grouped by purpose" },
-  { type: "world", id: "clear", code: "★", label: "The habitat", hint: "bottom of the dive — get in touch" },
+  { type: "world", id: "practice", code: "1-1", label: "Selected projects", hint: "project examples and case studies" },
+  ...featured.map(({ id, stack, summary }) => ({
+    type: "world", id, code: "1-1", label: id, hint: stack, haystack: summary,
+  })),
+  { type: "world", id: "method", code: "1-2", label: "Case studies", hint: "constraints, trade-offs and results" },
+  { type: "world", id: "courses", code: "1-3", label: "Experience and education", hint: "every role, and what it taught" },
+  { type: "world", id: "inventory", code: "1-4", label: "Technical skills", hint: "tools grouped by purpose" },
+  { type: "world", id: "clear", code: "★", label: "Contact", hint: "bottom of the dive — get in touch" },
 ];
 
-const RECORDS = records.map((r) => ({
-  type: "record",
-  id: r.id,
-  code: r.block,
-  label: r.title,
-  hint: r.question,
-  item: r,
-  // everything worth searching a record by — tools, metrics, evidence
-  haystack: [
-    r.title,
-    r.question,
-    r.evidence,
-    r.status,
-    ...r.stack,
-    ...r.metrics.map((m) => `${m.k} ${m.v}`),
-  ].join(" "),
-}));
-
+const RECORDS = studies.map(s => ({type:"record", id:s.id, code:"1-2", label:s.name, hint:s.summary, haystack:s.stack+" "+s.decision}));
 const ALL = [...WORLDS, ...RECORDS];
 
-export default function CommandPalette({ onClose, goTo, onOpenRecord }) {
+export default function CommandPalette({ onClose, goTo }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef(null);
@@ -49,7 +35,7 @@ export default function CommandPalette({ onClose, goTo, onOpenRecord }) {
 
   useEffect(() => {
     play("open");
-    const id = setTimeout(() => inputRef.current?.focus(), 40);
+    inputRef.current?.focus();
     const onKey = (e) => {
       if (e.key !== "Escape") return;
       play("close");
@@ -57,7 +43,6 @@ export default function CommandPalette({ onClose, goTo, onOpenRecord }) {
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      clearTimeout(id);
       window.removeEventListener("keydown", onKey);
     };
   }, [onClose]);
@@ -73,8 +58,8 @@ export default function CommandPalette({ onClose, goTo, onOpenRecord }) {
   const choose = (item) => {
     if (!item) return;
     onClose();
-    if (item.type === "record") onOpenRecord(item.item);
-    else goTo(item.id);
+    if (item.type === "record") document.getElementById(item.id).open = true;
+    goTo(item.id);
   };
 
   const onKeyDown = (e) => {
@@ -110,7 +95,7 @@ export default function CommandPalette({ onClose, goTo, onOpenRecord }) {
               setActive(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder="try “rag”, “pricing”, “whisper”, “forecasting”…"
+            placeholder="try “rag”, “pricing”, “Go”, “policy”…"
             aria-label="Search checkpoints and worlds"
           />
           <span className="warp-count">{items.length}</span>
